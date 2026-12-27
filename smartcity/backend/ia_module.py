@@ -34,47 +34,6 @@ OLLAMA_URL   = "http://localhost:11434/api/chat"
 OLLAMA_MODEL = "qwen2.5-coder:7b"
 
 
-def analyser_signal_capteur(capteur: dict, mesure: dict = None) -> str:
-    """Explique pourquoi un capteur est signale a partir de sa derniere mesure."""
-    if capteur.get("statut") != "SIGNALE":
-        return ""
-
-    if not mesure:
-        return "Signalement manuel ou anomalie detectee sans mesure recente disponible."
-
-    type_mesure = mesure.get("type_mesure") or capteur.get("type") or "mesure"
-    valeur = mesure.get("valeur")
-
-    try:
-        value = float(valeur)
-    except (TypeError, ValueError):
-        return f"Signalement sur {type_mesure}: valeur non exploitable."
-
-    rules = {
-        "pollution": (100, "Pollution elevee detectee"),
-        "co2": (800, "Niveau CO2 eleve detecte"),
-        "temperature": (35, "Temperature anormalement elevee"),
-        "humidite": (85, "Humidite anormalement elevee"),
-        "bruit": (85, "Bruit urbain eleve detecte"),
-        "trafic": (80, "Trafic dense detecte"),
-        "eclairage": (20, "Eclairage faible detecte"),
-        "parking": (90, "Occupation parking critique"),
-        "energie": (90, "Consommation energie elevee"),
-        "dechet": (85, "Niveau dechets eleve"),
-    }
-
-    if type_mesure == "eclairage":
-        if value < rules[type_mesure][0]:
-            return f"{rules[type_mesure][1]}: {value:.2f}."
-        return f"Signalement eclairage: valeur surveillee {value:.2f}."
-
-    threshold, message = rules.get(type_mesure, (80, "Valeur anormale detectee"))
-    if value >= threshold:
-        return f"{message}: {value:.2f}."
-
-    return f"Signalement {type_mesure}: variation inhabituelle detectee ({value:.2f})."
-
-
 # ══════════════════════════════════════════════════════════════
 # COLLECTE DES DONNÉES DEPUIS POSTGRESQL
 # ══════════════════════════════════════════════════════════════
@@ -85,39 +44,8 @@ def collecter_donnees_bd() -> dict:
     try:
         with get_cursor() as cur:
             # Capteurs
-            cur.execute("""
-                SELECT
-                    c.id,
-                    c.type,
-                    c.zone,
-                    c.statut,
-                    c.date_installation,
-                    lm.type_mesure AS signal_type,
-                    lm.valeur AS signal_value,
-                    lm.date AS signal_date
-                FROM capteurs c
-                LEFT JOIN LATERAL (
-                    SELECT type_mesure, valeur, date
-                    FROM mesures m
-                    WHERE m.capteur_id = c.id
-                    ORDER BY date DESC
-                    LIMIT 1
-                ) lm ON TRUE
-                ORDER BY c.id
-            """)
-            capteurs = []
-            for r in cur.fetchall():
-                capteur = dict(r)
-                latest_measure = {
-                    "type_mesure": capteur.get("signal_type"),
-                    "valeur": capteur.get("signal_value"),
-                    "date": capteur.get("signal_date"),
-                }
-                if capteur.get("signal_date"):
-                    capteur["signal_date"] = str(capteur["signal_date"])
-                capteur["signal_reason"] = analyser_signal_capteur(capteur, latest_measure)
-                capteurs.append(capteur)
-            donnees['capteurs'] = capteurs
+            cur.execute("SELECT id, type, zone, statut, date_installation FROM capteurs ORDER BY id")
+            donnees['capteurs'] = [dict(r) for r in cur.fetchall()]
 
             # Interventions
             cur.execute("""

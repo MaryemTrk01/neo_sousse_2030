@@ -48,8 +48,6 @@ const STATUS_MAP = {
     },
 };
 
-const getStatusColor = (status) => STATUS_MAP[status]?.color || '#94a3b8';
-
 const SOUSSE_CENTER = [35.8256, 10.6084];
 
 const ZONES_COORDS = {
@@ -112,33 +110,6 @@ const hexToRgba = (hex, alpha) => {
     return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 };
 
-const buildSignalReason = (capteur) => {
-    if (capteur.statut !== 'SIGNALE') return '';
-    if (capteur.signal_reason) return capteur.signal_reason;
-
-    const type = capteur.type || capteur.signal_type || 'capteur';
-    const value = capteur.signal_value;
-    const valueText =
-        value !== undefined && value !== null && value !== ''
-            ? ` Derniere valeur: ${Number(value).toFixed(2)}.`
-            : '';
-
-    const reasons = {
-        pollution: 'Pollution elevee ou variation anormale detectee.',
-        co2: 'Niveau de CO2 eleve ou instable detecte.',
-        temperature: 'Temperature anormale detectee.',
-        humidite: 'Humidite anormale detectee.',
-        bruit: 'Niveau sonore eleve detecte.',
-        trafic: 'Trafic dense ou variation inhabituelle detectee.',
-        eclairage: 'Eclairage faible ou anomalie de luminosite detectee.',
-        parking: 'Occupation parking critique detectee.',
-        energie: 'Consommation energetique anormale detectee.',
-        dechet: 'Niveau de remplissage ou collecte anormale detecte.',
-    };
-
-    return `${reasons[type] || `Anomalie detectee sur le capteur ${type}.`}${valueText}`;
-};
-
 const normalizeCapteurs = (list, predictions = []) => {
     const predictionById = new Map(
         (predictions || []).map((p) => [Number(p.id), p])
@@ -155,7 +126,6 @@ const normalizeCapteurs = (list, predictions = []) => {
             ...c,
             lat: p.lat,
             lng: p.lng,
-            signalReason: buildSignalReason(c),
             failureRisk,
             riskLevel,
             riskColor,
@@ -479,7 +449,11 @@ export default function Capteurs({ apiBase }) {
                                         key={c.id}
                                         center={[c.lat, c.lng]}
                                         radius={highRisk ? 13 : 10}
-                                        fillColor={getStatusColor(c.statut)}
+                                        fillColor={
+                                            highRisk
+                                                ? c.riskColor
+                                                : STATUS_MAP[c.statut]?.color || '#3b82f6'
+                                        }
                                         fillOpacity={highRisk ? 0.9 : 0.75}
                                         stroke
                                         weight={highRisk ? 4 : 2}
@@ -500,23 +474,12 @@ export default function Capteurs({ apiBase }) {
                                                     className="text-[10px] mt-2 py-1 px-2 rounded inline-block"
                                                     style={{
                                                         backgroundColor:
-                                                            getStatusColor(c.statut),
+                                                            STATUS_MAP[c.statut]?.color || '#3b82f6',
                                                         color: '#fff',
                                                     }}
                                                 >
                                                     {c.statut}
                                                 </p>
-
-                                                {c.statut === 'SIGNALE' && (
-                                                    <div className="mt-3 rounded-lg border border-amber-400/20 bg-amber-400/10 p-2">
-                                                        <p className="text-[10px] font-black uppercase text-amber-300">
-                                                            Signal
-                                                        </p>
-                                                        <p className="mt-1 text-[11px] font-semibold leading-relaxed text-amber-100">
-                                                            {c.signalReason}
-                                                        </p>
-                                                    </div>
-                                                )}
 
                                                 <div className="mt-3 pt-3 border-t border-white/10">
                                                     <p className="text-[10px] text-gray-400 font-bold uppercase">
@@ -565,7 +528,7 @@ export default function Capteurs({ apiBase }) {
                                         {orderedPieData.map((entry, index) => (
                                             <Cell
                                                 key={index}
-                                                fill={getStatusColor(entry.name)}
+                                                fill={STATUS_MAP[entry.name]?.color || '#40e0d0'}
                                             />
                                         ))}
                                     </Pie>
@@ -592,7 +555,7 @@ export default function Capteurs({ apiBase }) {
                                 <div className="flex items-center gap-4">
                                     <div
                                         className="w-3 h-3 rounded-full"
-                                        style={{ backgroundColor: getStatusColor(d.name) }}
+                                        style={{ backgroundColor: STATUS_MAP[d.name]?.color || '#40e0d0' }}
                                     />
 
                                     <span className="text-[12px] font-black text-white uppercase tracking-wider">
@@ -723,18 +686,10 @@ export default function Capteurs({ apiBase }) {
                                         </td>
 
                                         <td className="px-8 py-5">
-                                            <div className="space-y-2">
-                                                <span className={`badge ${STATUS_MAP[c.statut]?.class || 'badge-inactif'}`}>
-                                                    <span className="status-dot bg-current" />
-                                                    {c.statut}
-                                                </span>
-
-                                                {c.statut === 'SIGNALE' && (
-                                                    <p className="max-w-[260px] text-[11px] font-semibold leading-relaxed text-amber-300">
-                                                        {c.signalReason}
-                                                    </p>
-                                                )}
-                                            </div>
+                                            <span className={`badge ${STATUS_MAP[c.statut]?.class || 'badge-inactif'}`}>
+                                                <span className="status-dot bg-current" />
+                                                {c.statut}
+                                            </span>
                                         </td>
 
                                         <td className="px-8 py-5">

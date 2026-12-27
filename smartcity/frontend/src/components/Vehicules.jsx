@@ -93,12 +93,12 @@ const KpiGauge = ({ value, label, icon: Icon, color, active, onClick }) => {
     return (
         <button
             onClick={onClick}
-            style={{ height: 176 }}
-            className={`group flex min-w-0 flex-col items-center justify-center rounded-3xl border bg-[#0d1424] px-4 pb-5 pt-4 text-center shadow-[0_14px_42px_rgba(0,0,0,0.28)] transition hover:-translate-y-1 hover:border-white/20 ${
+            style={{ height: 158 }}
+            className={`group flex min-w-0 flex-col items-center justify-center rounded-3xl border bg-[#0d1424] px-4 py-4 text-center shadow-[0_14px_42px_rgba(0,0,0,0.28)] transition hover:-translate-y-1 hover:border-white/20 ${
                 active ? 'border-white/25 ring-2 ring-white/10' : 'border-white/10'
             }`}
         >
-            <div className="relative" style={{ width: 72, height: 72 }}>
+            <div className="relative" style={{ width: 76, height: 76 }}>
                 <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90">
                     <circle
                         cx="60"
@@ -129,10 +129,10 @@ const KpiGauge = ({ value, label, icon: Icon, color, active, onClick }) => {
                 </div>
             </div>
 
-            <div className="mt-3 text-3xl font-black leading-none text-white">
+            <div className="mt-2 text-2xl font-black leading-none text-white">
                 {value}
             </div>
-            <div className="mt-2 max-w-full text-center text-[11px] font-black uppercase leading-4 tracking-[0.12em] text-white">
+            <div className="mt-2 max-w-full truncate text-[10px] font-black uppercase tracking-[0.12em] text-white">
                 {label}
             </div>
         </button>
